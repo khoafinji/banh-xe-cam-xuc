@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Bánh xe cảm xúc — Khám phá bản thân</title>
+  <style>
+    :root{
+      --bg:#f7f9fc;
+      --card:#ffffff;
+      --muted:#6b7280;
+      --accent:#0ea5a4;
+      --radius:14px;
+      font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    body{margin:0; background:var(--bg); color:#0f172a; display:flex; min-height:100vh; align-items:center; justify-content:center; padding:24px;}
+    .container{width:100%; max-width:1000px; background:var(--card); border-radius:18px; box-shadow:0 8px 30px rgba(2,6,23,0.08); padding:24px; display:grid; grid-template-columns: 420px 1fr; gap:20px;}
+    header{grid-column:1/-1; display:flex; align-items:center; gap:12px;}
+    h1{margin:0; font-size:20px;}
+    p.lead{margin:0; color:var(--muted); font-size:13px;}
+    .wheel-card{background:linear-gradient(180deg, #ffffff, #fbfdff); border-radius:12px; padding:14px; display:flex; flex-direction:column; align-items:center; gap:12px;}
+    svg{max-width:360px; height:auto; display:block;}
+    .legend{display:flex; flex-wrap:wrap; gap:8px; justify-content:center;}
+    .legend button{border:0; padding:6px 10px; border-radius:999px; background:#f1f5f9; cursor:pointer; font-size:13px;}
+    .right{display:flex; flex-direction:column; gap:12px;}
+    .card{background:var(--card); border-radius:12px; padding:12px; box-shadow:0 2px 8px rgba(2,6,23,0.04);}
+    .questions{display:flex; flex-direction:column; gap:8px;}
+    label{font-size:14px; color:var(--muted);}
+    textarea{width:100%; min-height:80px; padding:8px; border-radius:8px; border:1px solid #e6eef6; font-size:14px; resize:vertical;}
+    .btn{display:inline-block; padding:10px 14px; border-radius:10px; cursor:pointer; border:0; background:var(--accent); color:white; font-weight:600;}
+    .muted{color:var(--muted); font-size:13px;}
+    .analysis{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+    .chip{display:inline-block; padding:6px 8px; border-radius:999px; background:#f8fafc; font-size:13px;}
+    footer{grid-column:1/-1; display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:6px;}
+    @media (max-width:980px){
+      .container{grid-template-columns:1fr; padding:16px;}
+      svg{max-width:300px;}
+      .analysis{grid-template-columns:1fr;}
+    }
+  </style>
+</head>
+<body>
+  <div class="container" role="main">
+    <header>
+      <div>
+        <h1>Bánh xe cảm xúc — Khám phá bản thân</h1>
+        <p class="lead">Chọn một cảm xúc trên bánh xe, trả lời vài câu hỏi, nhận phân tích và cách khắc phục.</p>
+      </div>
+      <div style="margin-left:auto" class="muted">Bạn có thể tải trang này về và deploy lên GitHub Pages / Vercel</div>
+    </header>
+
+    <aside class="wheel-card card" aria-label="Bánh xe cảm xúc">
+      <div id="wheelArea">
+        <!-- SVG wheel will be injected -->
+      </div>
+      <div class="legend" id="legend"></div>
+      <div class="muted" style="font-size:13px; text-align:center;">Nhấn vào một mảng màu trên bánh xe để chọn cảm xúc.</div>
+    </aside>
+
+    <section class="right">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong id="selectedTitle">Chưa chọn cảm xúc</strong>
+          <div id="selectedTag" class="chip">—</div>
+        </div>
+        <p class="muted" id="selectedDesc">Chọn một cảm xúc để bắt đầu khám phá.</p>
+
+        <div id="questionsArea" style="margin-top:10px; display:none;">
+          <form id="qForm" class="questions" onsubmit="return false;">
+            <div>
+              <label for="q1" id="q1Label">1. </label>
+              <textarea id="q1" placeholder="Viết câu trả lời..."></textarea>
+            </div>
+            <div>
+              <label for="q2" id="q2Label">2. </label>
+              <textarea id="q2" placeholder="Viết câu trả lời..."></textarea>
+            </div>
+            <div>
+              <label for="q3" id="q3Label">3. </label>
+              <textarea id="q3" placeholder="Viết câu trả lời..."></textarea>
+            </div>
+            <div style="display:flex; gap:8px; margin-top:8px;">
+              <button class="btn" id="analyzeBtn">Phân tích</button>
+              <button class="btn" id="skipBtn" style="background:#94a3b8">Bỏ qua</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="analysisArea" style="margin-top:12px; display:none;">
+          <div class="analysis">
+            <div>
+              <h4>Giải thích</h4>
+              <div id="explainText" class="muted"></div>
+            </div>
+            <div>
+              <h4>Ưu điểm</h4>
+              <div id="prosText" class="muted"></div>
+            </div>
+            <div>
+              <h4>Nhược điểm</h4>
+              <div id="consText" class="muted"></div>
+            </div>
+            <div>
+              <h4>Cách khắc phục</h4>
+              <div id="fixText" class="muted"></div>
+            </div>
+          </div>
+          <div style="margin-top:10px; display:flex; gap:8px;">
+            <button class="btn" id="saveSummary">Lưu tóm tắt</button>
+            <button class="btn" id="resetBtn" style="background:#ef4444">Chọn lại</button>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="card" id="summaryCard">
+        <h3>Tổng kết nhanh</h3>
+        <div id="summaryList" class="muted">Chưa có dữ liệu.</div>
+        <div style="margin-top:8px;">
+          <button class="btn" id="downloadBtn">Tải file kết quả (.txt)</button>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div class="muted">Phiên bản demo — Bạn có thể chỉnh sửa nội dung cảm xúc trong file index.html</div>
+      <div style="font-size:13px;" class="muted">Sử dụng: HTML + JS (tĩnh)</div>
+    </footer>
+  </div>
+
+<script>
+const EMOTIONS = [
+  {key:'joy', title:'Vui vẻ', color:'#FDE68A', desc:'Cảm giác hạnh phúc, thỏa mãn, tràn đầy năng lượng.'},
+  {key:'sad', title:'Buồn bã', color:'#BFDBFE', desc:'Cảm giác mất mát, tiếc nuối, u sầu.'},
+  {key:'anger', title:'Tức giận', color:'#FCA5A5', desc:'Cảm giác bị tổn thương, bực bội, phản kháng.'},
+  {key:'fear', title:'Sợ hãi', color:'#C7F9CC', desc:'Cảm giác lo âu, lo lắng, muốn tránh né.'},
+  {key:'disgust', title:'Ghê tởm', color:'#F5D0FE', desc:'Cảm giác chán ghét, phản kháng với điều khó chịu.'},
+  {key:'surprise', title:'Ngạc nhiên', color:'#FFE4C7', desc:'Cảm xúc bất ngờ, đôi khi tích cực hoặc tiêu cực.'}
+];
+
+// Content for each emotion
+const CONTENT = {
+  joy: {
+    explain: "Vui vẻ là trạng thái tích cực, giúp bạn mở lòng, sáng tạo và gắn kết với người khác.",
+    pros: "Tăng động lực, cải thiện sức khỏe tinh thần, dễ kết nối xã hội.",
+    cons: "Có thể khiến bạn chủ quan, bỏ qua rủi ro hoặc kìm nén cảm xúc khác.",
+    fix: "Duy trì bằng nhật ký biết ơn, cân bằng với việc tự phản chiếu để tránh hành động bốc đồng."
+  },
+  sad: {
+    explain: "Buồn bã là phản ứng với mất mát hoặc thất vọng; giúp quá trình điều chỉnh và hồi phục.",
+    pros: "Khả năng thấu cảm sâu, nhìn nhận lại giá trị, thúc đẩy sáng tạo.",
+    cons: "Dễ rơi vào trạng thái kéo dài, giảm động lực, cô lập xã hội.",
+    fix: "Nói chuyện với người tin cậy, lập kế hoạch nhỏ mỗi ngày, tìm hoạt động nâng cao mood (đi bộ, nghe nhạc)."
+  },
+  anger: {
+    explain: "Tức giận báo hiệu ranh giới bị xâm phạm hoặc cảm thấy bất công.",
+    pros: "Giúp bảo vệ bản thân, thúc đẩy hành động thay đổi.",
+    cons: "Gây tổn thương mối quan hệ, ra quyết định vội vàng.",
+    fix: "Kỹ thuật thở (4-4-6), viết nhật ký cảm xúc, trì hoãn phản ứng 10 phút, tìm kênh xả năng lượng an toàn."
+  },
+  fear: {
+    explain: "Sợ hãi giúp bạn nhận biết rủi ro, bảo vệ an toàn nhưng cũng có thể cản trở hành động khi quá mức.",
+    pros: "Tăng cảnh giác, giúp chuẩn bị tốt hơn cho rủi ro.",
+    cons: "Tránh né cơ hội, lo lắng kéo dài gây stress.",
+    fix: "Đặt thử thách nhỏ, kỹ thuật thở, tập nhận diện suy nghĩ và kiểm chứng thực tế."
+  },
+  disgust: {
+    explain: "Ghê tởm giúp bạn tránh thứ có hại nhưng đôi khi gây loại trừ hoặc phản ứng quá mức.",
+    pros: "Bảo vệ khỏi nguy cơ vật lý/đạo đức, giữ ranh giới cá nhân.",
+    cons: "Gây xa lánh, khó chấp nhận khác biệt.",
+    fix: "Tự hỏi nguồn gốc cảm xúc, tiếp xúc dần dần với điều gây khó chịu nếu cần, trao đổi để hiểu rõ hơn."
+  },
+  surprise: {
+    explain: "Ngạc nhiên là phản ứng nhanh trước điều bất ngờ; tùy hướng, có thể tích cực hoặc tiêu cực.",
+    pros: "Kích thích tư duy, mở ra cơ hội nếu tích cực.",
+    cons: "Làm mất thăng bằng tạm thời, gây hoang mang.",
+    fix: "Dừng lại, hít thở, quan sát trước khi phản ứng, thu thập thông tin."
+  }
+};
+
+function createWheel(){
+  const svgNS="http://www.w3.org/2000/svg";
+  const w=360, h=360, cx=180, cy=180, r=150;
+  const svg = document.createElementNS(svgNS,'svg');
+  svg.setAttribute('viewBox','0 0 360 360');
+  svg.setAttribute('role','img');
+  const g = document.createElementNS(svgNS,'g');
+  let startAngle = -90; // start at top
+  const slice = 360 / EMOTIONS.length;
+  EMOTIONS.forEach((e, i)=>{
+    const a1 = startAngle;
+    const a2 = startAngle + slice;
+    const x1 = cx + r * Math.cos(a1 * Math.PI/180);
+    const y1 = cy + r * Math.sin(a1 * Math.PI/180);
+    const x2 = cx + r * Math.cos(a2 * Math.PI/180);
+    const y2 = cy + r * Math.sin(a2 * Math.PI/180);
+    const large = (slice>180)?1:0;
+    const path = document.createElementNS(svgNS,'path');
+    const d = `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} Z`;
+    path.setAttribute('d', d);
+    path.setAttribute('fill', e.color);
+    path.setAttribute('stroke', '#ffffff');
+    path.setAttribute('data-key', e.key);
+    path.setAttribute('tabindex','0');
+    path.style.cursor='pointer';
+    path.addEventListener('click', ()=>selectEmotion(e.key));
+    path.addEventListener('keydown', (ev)=>{ if(ev.key==='Enter'||ev.key===' ') selectEmotion(e.key); });
+    g.appendChild(path);
+
+    // label
+    const mid = startAngle + slice/2;
+    const lx = cx + (r-50) * Math.cos(mid*Math.PI/180);
+    const ly = cy + (r-50) * Math.sin(mid*Math.PI/180);
+    const text = document.createElementNS(svgNS,'text');
+    text.setAttribute('x', lx);
+    text.setAttribute('y', ly);
+    text.setAttribute('font-size','12');
+    text.setAttribute('text-anchor','middle');
+    text.setAttribute('dominant-baseline','middle');
+    text.textContent = e.title;
+    text.style.pointerEvents='none';
+    g.appendChild(text);
+
+    startAngle += slice;
+  });
+  svg.appendChild(g);
+  document.getElementById('wheelArea').appendChild(svg);
+
+  // legend buttons
+  const legend = document.getElementById('legend');
+  EMOTIONS.forEach(e=>{
+    const btn = document.createElement('button');
+    btn.textContent = e.title;
+    btn.style.border = '1px solid rgba(0,0,0,0.04)';
+    btn.addEventListener('click', ()=>selectEmotion(e.key));
+    legend.appendChild(btn);
+  });
+}
+
+let current = null;
+function selectEmotion(key){
+  current = key;
+  const e = EMOTIONS.find(x=>x.key===key);
+  document.getElementById('selectedTitle').textContent = e.title;
+  document.getElementById('selectedTag').textContent = e.title;
+  document.getElementById('selectedDesc').textContent = e.desc;
+  // populate questions based on emotion
+  const q1 = document.getElementById('q1');
+  const q2 = document.getElementById('q2');
+  const q3 = document.getElementById('q3');
+  document.getElementById('q1Label').textContent = "1. " + getQuestion(key,1);
+  document.getElementById('q2Label').textContent = "2. " + getQuestion(key,2);
+  document.getElementById('q3Label').textContent = "3. " + getQuestion(key,3);
+  q1.value=''; q2.value=''; q3.value='';
+  document.getElementById('questionsArea').style.display='block';
+  document.getElementById('analysisArea').style.display='none';
+}
+
+function getQuestion(key, idx){
+  const qbank = {
+    joy: [
+      "Khoảnh khắc nào gần đây khiến bạn cảm thấy vui nhất?",
+      "Bạn thường chia sẻ niềm vui với ai? Tại sao?",
+      "Niềm vui này có khiến bạn bỏ qua điều gì quan trọng không?"
+    ],
+    sad: [
+      "Bạn nghĩ lý do chính khiến bạn buồn là gì?",
+      "Bạn có thường giữ nỗi buồn cho riêng mình không?",
+      "Bạn đã từng làm gì giúp mình thấy tốt hơn trong quá khứ?"
+    ],
+    anger: [
+      "Điều gì thường kích hoạt sự tức giận của bạn?",
+      "Bạn phản ứng thế nào khi tức giận — im lặng hay bùng nổ?",
+      "Sau cơn giận, bạn có làm gì để hàn gắn?"
+    ],
+    fear: [
+      "Bạn đang lo lắng về điều gì nhất lúc này?",
+      "Nỗi sợ này có cơ sở thực tế không hay do tưởng tượng?",
+      "Bạn đã thử đối mặt với nỗi sợ chưa? Kết quả thế nào?"
+    ],
+    disgust: [
+      "Bạn cảm thấy ghê tởm với điều gì?",
+      "Cảm xúc này ảnh hưởng thế nào tới cách bạn đối xử với người khác?",
+      "Có cách nào để hiểu rõ nguồn gốc cảm xúc này không?"
+    ],
+    surprise: [
+      "Sự việc bất ngờ đó có tích cực hay tiêu cực?",
+      "Bạn thường phản ứng ngay hay cần thời gian để xử lý?",
+      "Sự ngạc nhiên này thay đổi quan điểm của bạn về điều gì?"
+    ]
+  };
+  return qbank[key][idx-1] || "Viết suy nghĩ của bạn...";
+}
+
+document.getElementById('analyzeBtn').addEventListener('click', ()=>{
+  if(!current) return alert('Chọn một cảm xúc trước.');
+  // show analysis
+  const content = CONTENT[current];
+  document.getElementById('explainText').textContent = content.explain;
+  document.getElementById('prosText').textContent = content.pros;
+  document.getElementById('consText').textContent = content.cons;
+  document.getElementById('fixText').textContent = content.fix;
+  document.getElementById('analysisArea').style.display='block';
+});
+
+document.getElementById('skipBtn').addEventListener('click', ()=>{
+  document.getElementById('questionsArea').style.display='none';
+  document.getElementById('analysisArea').style.display='block';
+  // still show content
+  if(current){
+    const content = CONTENT[current];
+    document.getElementById('explainText').textContent = content.explain;
+    document.getElementById('prosText').textContent = content.pros;
+    document.getElementById('consText').textContent = content.cons;
+    document.getElementById('fixText').textContent = content.fix;
+  }
+});
+
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  current=null;
+  document.getElementById('selectedTitle').textContent='Chưa chọn cảm xúc';
+  document.getElementById('selectedTag').textContent='—';
+  document.getElementById('selectedDesc').textContent='Chọn một cảm xúc để bắt đầu khám phá.';
+  document.getElementById('questionsArea').style.display='none';
+  document.getElementById('analysisArea').style.display='none';
+});
+
+const summaries = [];
+document.getElementById('saveSummary').addEventListener('click', ()=>{
+  if(!current) return alert('Chọn một cảm xúc trước.');
+  const a1 = document.getElementById('q1').value.trim();
+  const a2 = document.getElementById('q2').value.trim();
+  const a3 = document.getElementById('q3').value.trim();
+  const content = CONTENT[current];
+  const entry = {
+    emotion: EMOTIONS.find(e=>e.key===current).title,
+    answers: [a1,a2,a3],
+    explain: content.explain,
+    pros: content.pros,
+    cons: content.cons,
+    fix: content.fix,
+    time: new Date().toLocaleString()
+  };
+  summaries.push(entry);
+  renderSummaries();
+  alert('Đã lưu tóm tắt cho cảm xúc: ' + entry.emotion);
+});
+
+function renderSummaries(){
+  const el = document.getElementById('summaryList');
+  if(summaries.length===0){ el.textContent='Chưa có dữ liệu.'; return; }
+  el.innerHTML = '';
+  summaries.slice().reverse().forEach((s, idx)=>{
+    const d = document.createElement('div');
+    d.style.borderTop='1px dashed #eef2ff';
+    d.style.padding='8px 0';
+    d.innerHTML = `<strong>${s.emotion}</strong> <div class="muted" style="font-size:12px">${s.time}</div>
+      <div style="margin-top:6px; font-size:13px">${s.answers.map(a=>a?'<div>- '+escapeHtml(a)+'</div>':'').join('')}</div>
+      <div style="margin-top:6px; font-size:13px"><em>Khắc phục:</em> ${escapeHtml(s.fix)}</div>`;
+    el.appendChild(d);
+  });
+}
+
+function escapeHtml(t){ return t.replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+document.getElementById('downloadBtn').addEventListener('click', ()=>{
+  if(summaries.length===0) return alert('Chưa có dữ liệu để tải.');
+  let txt = 'Báo cáo Bánh xe cảm xúc\\n\\n';
+  summaries.forEach((s, i)=>{
+    txt += `---\\nCảm xúc: ${s.emotion}\\nThời gian: ${s.time}\\nCâu trả lời:\\n1) ${s.answers[0]}\\n2) ${s.answers[1]}\\n3) ${s.answers[2]}\\nKhắc phục: ${s.fix}\\n\\n`;
+  });
+  const blob = new Blob([txt], {type:'text/plain;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'emotion_summary.txt';
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+// init
+createWheel();
+
+</script>
+</body>
+</html>
